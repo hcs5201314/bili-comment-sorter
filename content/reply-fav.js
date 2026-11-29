@@ -47,6 +47,34 @@
     return null;
   }
 
+  // 评论自身的 oid/type 才是权威归属：动态页里的视频投稿卡片，评论 oid 是 aid、type=1，
+  // 不能按「当前页面是动态页」来猜，否则会跳回动态列表。
+  function contextFor(el) {
+    var oid = String(el.getAttribute('data-bcs-oid') || '');
+    var type = Number(el.getAttribute('data-bcs-type') || 0);
+    if (oid && type === 1) {
+      var bv = '';
+      var m = location.pathname.match(/\/video\/(BV[0-9A-Za-z]+)/);
+      if (m) bv = m[1];
+      var t = (document.title || '').replace(/[_\-]哔哩哔哩.*$/, '').trim();
+      return {
+        key: 'av' + oid,
+        type: 'video',
+        url: 'https://www.bilibili.com/video/' + (bv || ('av' + oid)),
+        title: t || ('视频 av' + oid)
+      };
+    }
+    if (oid && (type === 11 || type === 17 || type === 19)) {
+      return {
+        key: String(oid),
+        type: 'dynamic',
+        url: 'https://t.bilibili.com/' + oid,
+        title: '动态 ' + oid
+      };
+    }
+    return pageContext();
+  }
+
   function extract(el) {
     // 这些字段由主世界 reply-main.js 从组件实例写进 DOM 属性
     return {
@@ -83,7 +111,13 @@
     btn.addEventListener('click', function (e) {
       e.stopPropagation();
       e.preventDefault();
-      openPop(el, btn);
+      var rpid = String(el.getAttribute('data-bcs-rpid'));
+      if (favRpids.has(rpid)) {
+        // 再点一次 = 取消收藏
+        unfav(rpid);
+      } else {
+        openPop(el, btn);
+      }
     });
     // 优先插进点赞/回复那一行，跟操作按钮并排
     var ab = sr.querySelector('bili-comment-action-buttons-renderer');
@@ -142,8 +176,17 @@
     return pop;
   }
 
+  async function unfav(rpid) {
+    if (!global.BiliFav) return;
+    try {
+      await global.BiliFav.deleteComment(rpid);
+      favRpids.delete(String(rpid));
+      paint();
+    } catch (e) { /* ignore */ }
+  }
+
   async function openPop(el, btn) {
-    var ctx = pageContext();
+    var ctx = contextFor(el);
     if (!ctx) return;
     if (!global.BiliFav) return;
     target = { el: el, ctx: ctx, data: extract(el) };

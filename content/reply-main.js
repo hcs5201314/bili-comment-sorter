@@ -28,11 +28,14 @@
   }
 
   function stamp(el) {
-    if (!el || (el.hasAttribute('data-bcs-rpid') && el.hasAttribute('data-bcs-text'))) return false;
+    if (!el || (el.hasAttribute('data-bcs-rpid') && el.hasAttribute('data-bcs-oid'))) return false;
     try {
       var data = el.data || el.__data || (el.trackObserver && el.trackObserver.value && el.trackObserver.value.data);
       if (data && data.rpid) {
         el.setAttribute('data-bcs-rpid', String(data.rpid));
+        // oid/type 决定这条评论属于哪个稿件：1=视频，11/17=动态
+        el.setAttribute('data-bcs-oid', String(data.oid || ''));
+        el.setAttribute('data-bcs-type', String(data.type || ''));
         el.setAttribute('data-bcs-ctime', String(data.ctime || 0));
         el.setAttribute('data-bcs-like', String(data.like || 0));
         var m = data.member || {};

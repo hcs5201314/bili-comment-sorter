@@ -879,7 +879,9 @@ button { font-family: inherit; }
     if (this.favRpids.has(String(c.rpid))) favBtn.classList.add('on');
     favBtn.addEventListener('click', function (e) {
       e.stopPropagation();
-      self.openCommentFav(c, favBtn);
+      var rpid = String(c.rpid);
+      if (self.favRpids.has(rpid)) self.unfavComment(rpid);
+      else self.openCommentFav(c, favBtn);
     });
     item.appendChild(favBtn);
 
@@ -968,6 +970,17 @@ button { font-family: inherit; }
     pop.hidden = false;
   };
 
+  CommentPanel.prototype.unfavComment = async function (rpid) {
+    try {
+      await BiliFav.deleteComment(String(rpid));
+      this.favRpids.delete(String(rpid));
+      this.refreshFavMarks();
+      if (this._favPop) this._favPop.hidden = true;
+    } catch (e) {
+      if (this.el && this.el.status) this.el.status.textContent = '取消收藏失败：' + (e && e.message ? e.message : e);
+    }
+  };
+
   CommentPanel.prototype.commitCommentFav = async function (folderId, note) {
     var c = this._favTarget;
     var btn = this._favBtn;
@@ -976,10 +989,11 @@ button { font-family: inherit; }
     var member = c.member || {};
     var content = c.content || {};
     var bvid = this.state.bvid;
+    var aid = info.aid || '';
     try {
       await BiliFav.saveCommentWithParent({
         rpid: String(c.rpid),
-        key: bvid,
+        key: aid ? ('av' + aid) : bvid,
         oidType: 'video',
         targetUrl: 'https://www.bilibili.com/video/' + bvid,
         targetTitle: info.title || '',

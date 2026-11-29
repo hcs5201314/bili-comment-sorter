@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "B站评论时间机器",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "给 B 站视频评论区新增「最早」排序；支持收藏 B 站动态与评论，按收藏夹管理，点击跳回原位置。",
   "minimum_chrome_version": "111",
   "permissions": ["storage", "unlimitedStorage"],
