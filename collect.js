@@ -5,6 +5,7 @@
   var state = {
     folders: [],
     items: [],
+    comments: [],
     folderId: null, // null = 全部
     keyword: ''
   };
@@ -39,6 +40,7 @@
   async function reload() {
     state.folders = await BiliFav.listFolders();
     state.items = await BiliFav.listItems();
+    state.comments = await BiliFav.listComments();
     if (state.folderId && !state.folders.some(function (f) { return f.id === state.folderId; })) {
       state.folderId = null;
     }
@@ -48,7 +50,7 @@
   function render() {
     renderFolders();
     renderGrid();
-    statEl.textContent = '共 ' + state.items.length + ' 条 · ' + state.folders.length + ' 个收藏夹';
+    statEl.textContent = '共 ' + state.items.length + ' 条收藏 · ' + state.comments.length + ' 条评论 · ' + state.folders.length + ' 个收藏夹';
   }
 
   function renderFolders() {
@@ -161,6 +163,7 @@
     head.appendChild(who);
     c.appendChild(head);
 
+    if (it.title) c.appendChild(el('div', 'title', it.title));
     if (it.text) c.appendChild(el('div', 'body', it.text));
 
     if (it.images && it.images.length) {
@@ -198,16 +201,80 @@
     var del = el('button', null, '删除');
     del.addEventListener('click', async function (e) {
       e.stopPropagation();
-      if (!window.confirm('从收藏夹删除这条动态？')) return;
-      await BiliFav.deleteItem(it.did);
+      if (!window.confirm('从收藏夹删除这条收藏？它的评论收藏会保留。')) return;
+      await BiliFav.deleteItem(BiliFav.itemKey(it));
       await reload();
       toast('已删除');
     });
     foot.appendChild(del);
     c.appendChild(foot);
 
+    var kids = commentsOf(it);
+    if (kids.length) c.appendChild(commentBlock(kids, it));
+
     c.addEventListener('click', function () { openUrl(it.url); });
     return c;
+  }
+
+  function commentsOf(it) {
+    var key = BiliFav.itemKey(it);
+    return state.comments
+      .filter(function (c) { return String(c.key) === key; })
+      .sort(function (a, b) { return (b.savedAt || 0) - (a.savedAt || 0); });
+  }
+
+  function commentUrl(c) {
+    if (!c.targetUrl) return c.targetUrl || '#';
+    if (c.oidType === 'video') return c.targetUrl + '#reply' + c.rpid;
+    return c.targetUrl;
+  }
+
+  function commentBlock(list, parent) {
+    var box = el('div', 'cbox');
+    var head = el('div', 'chead');
+    var title = el('span', 'ctitle', '💬 ' + list.length + ' 条评论收藏');
+    head.appendChild(title);
+    var toggle = el('button', 'ctoggle', '收起');
+    head.appendChild(toggle);
+    box.appendChild(head);
+
+    var body = el('div', 'cbody');
+    list.forEach(function (c) {
+      var row = el('div', 'crow');
+      var top = el('div', 'ctop');
+      var who = el('b', null, c.author || '匿名用户');
+      top.appendChild(who);
+      top.appendChild(el('span', 'ctime', c.ctime ? new Date(c.ctime * 1000).toLocaleDateString() : ''));
+      var jump = el('button', 'cjump', '跳转 ↗');
+      jump.title = '打开原页面并定位到这条评论';
+      jump.addEventListener('click', function (e) {
+        e.stopPropagation();
+        openUrl(commentUrl(c));
+      });
+      top.appendChild(jump);
+      var rm = el('button', 'crm', '×');
+      rm.title = '移除这条评论收藏';
+      rm.addEventListener('click', async function (e) {
+        e.stopPropagation();
+        await BiliFav.deleteComment(c.rpid);
+        await reload();
+        toast('已移除');
+      });
+      top.appendChild(rm);
+      row.appendChild(top);
+      if (c.text) row.appendChild(el('div', 'ctext', c.text));
+      if (c.note) row.appendChild(el('div', 'cnote', '备注：' + c.note));
+      body.appendChild(row);
+    });
+    box.appendChild(body);
+
+    toggle.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var hidden = body.style.display === 'none';
+      body.style.display = hidden ? 'block' : 'none';
+      toggle.textContent = hidden ? '收起' : '展开';
+    });
+    return box;
   }
 
   searchEl.addEventListener('input', function () {

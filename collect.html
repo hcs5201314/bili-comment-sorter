@@ -81,6 +81,22 @@
   .card .foot { display: flex; align-items: center; gap: 8px; }
   .card .foot .folder-tag { font-size: 12px; color: var(--muted); flex: 1; }
   .card .foot button { padding: 4px 8px; font-size: 12px; }
+  .cbox { border-top: 1px dashed var(--line); margin-top: 10px; padding-top: 8px; }
+  .chead { display: flex; align-items: center; justify-content: space-between; }
+  .ctitle { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .ctoggle { padding: 2px 8px; font-size: 11px; }
+  .cbody { margin-top: 6px; }
+  .crow { padding: 8px 10px; border-radius: 8px; background: var(--bg2); margin-bottom: 6px; }
+  .ctop { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .ctop .ctime { color: var(--muted); }
+  .ctop .cjump { margin-left: auto; padding: 2px 8px; font-size: 11px; }
+  .ctext { font-size: 13px; margin-top: 4px; white-space: pre-wrap; word-break: break-word; }
+  .cnote { font-size: 12px; color: var(--accent2); margin-top: 4px; }
+  .cops { display: flex; justify-content: flex-end; }
+  .cops button { padding: 2px 8px; font-size: 11px; }
+  .card .title { font-size: 13px; font-weight: 600; margin-bottom: 4px; line-height: 1.4; }
+  .crow .ctop .cjump { white-space: nowrap; }
+  .crow .ctop .crm { width: 20px; height: 20px; padding: 0; line-height: 1; border-radius: 50%; font-size: 13px; }
   .empty { padding: 60px 0; text-align: center; color: var(--muted); }
   .empty b { display: block; font-size: 15px; margin-bottom: 8px; color: var(--fg); }
   .toast {
@@ -93,7 +109,7 @@
 </head>
 <body>
 <header>
-  <h1>★ 动态收藏夹</h1>
+  <h1>★ 收藏夹</h1>
   <span id="stat" style="color:var(--muted);font-size:12px"></span>
   <div class="spacer"></div>
   <input class="search" id="search" type="search" placeholder="搜索正文 / 作者 / 备注">

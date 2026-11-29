@@ -27,7 +27,8 @@ console.log(md5ok ? '[OK] MD5 实现与 Node crypto 一致' : '[FAIL] MD5 实现
 // ---- 2. 校验 JS 语法 ----
 const files = ['background.js', 'content/md5.js', 'content/wbi.js', 'content/store.js',
   'content/api.js', 'content/ui.js', 'content/main.js',
-  'content/favstore.js', 'content/dynamic.js', 'content/dyn-main.js', 'collect.js'];
+  'content/favstore.js', 'content/dynamic.js', 'content/dyn-main.js',
+  'content/reply-main.js', 'content/reply-fav.js', 'collect.js'];
 let syntaxOk = true;
 for (const f of files) {
   try {

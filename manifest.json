@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "B站评论时间机器",
-  "version": "1.1.1",
-  "description": "给 B 站视频评论区新增「最早」排序；并支持一键收藏 B 站动态、按收藏夹管理、点击跳回原动态。",
+  "version": "1.2.0",
+  "description": "给 B 站视频评论区新增「最早」排序；支持收藏 B 站动态与评论，按收藏夹管理，点击跳回原位置。",
   "minimum_chrome_version": "111",
   "permissions": ["storage", "unlimitedStorage"],
   "host_permissions": ["https://api.bilibili.com/*"],
@@ -34,6 +34,7 @@
         "content/md5.js",
         "content/wbi.js",
         "content/store.js",
+        "content/favstore.js",
         "content/api.js",
         "content/ui.js",
         "content/main.js"
@@ -61,6 +62,29 @@
       "js": ["content/dyn-main.js"],
       "run_at": "document_start",
       "world": "MAIN",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://www.bilibili.com/video/*",
+        "https://www.bilibili.com/list/*",
+        "https://t.bilibili.com/*",
+        "https://space.bilibili.com/*/dynamic*"
+      ],
+      "js": ["content/reply-main.js"],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://www.bilibili.com/video/*",
+        "https://www.bilibili.com/list/*",
+        "https://t.bilibili.com/*",
+        "https://space.bilibili.com/*/dynamic*"
+      ],
+      "js": ["content/reply-fav.js"],
+      "run_at": "document_idle",
       "all_frames": false
     }
   ]

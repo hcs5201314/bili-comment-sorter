@@ -4,6 +4,7 @@
 
   var KEY_FOLDERS = 'bcs_fav_folders';
   var KEY_ITEMS = 'bcs_fav_items';
+  var KEY_COMMENTS = 'bcs_fav_comments';
   var DEFAULT_FOLDER = { id: 'f_default', name: '默认收藏夹', createdAt: 0 };
 
   function get(keys) {
@@ -73,11 +74,22 @@
     return items.find(function (it) { return String(it.did) === String(did); }) || null;
   }
 
+  // 收藏项唯一键：动态用 did，视频用 bvid；旧数据没有 key 字段时回退 did
+  function itemKey(it) {
+    return String(it.key || it.did || '');
+  }
+
+  async function findItemByKey(key) {
+    var items = await listItems();
+    return items.find(function (it) { return itemKey(it) === String(key); }) || null;
+  }
+
   async function saveItem(item) {
     var items = await listItems();
-    var i = items.findIndex(function (it) { return String(it.did) === String(item.did); });
     var record = Object.assign({}, item, { savedAt: item.savedAt || Date.now() });
-    if (i >= 0) items[i] = record;
+    if (!record.key) record.key = itemKey(item);
+    var i = items.findIndex(function (it) { return itemKey(it) === record.key; });
+    if (i >= 0) items[i] = Object.assign({}, items[i], record);
     else items.unshift(record);
     await set({ [KEY_ITEMS]: items });
     return record;
@@ -85,17 +97,90 @@
 
   async function deleteItem(did) {
     var items = await listItems();
-    var next = items.filter(function (it) { return String(it.did) !== String(did); });
+    var next = items.filter(function (it) { return itemKey(it) !== String(did); });
     await set({ [KEY_ITEMS]: next });
     return next;
   }
 
   async function moveItem(did, folderId) {
     var items = await listItems();
-    var it = items.find(function (x) { return String(x.did) === String(did); });
+    var it = items.find(function (x) { return itemKey(x) === String(did); });
     if (it) it.folderId = folderId;
     await set({ [KEY_ITEMS]: items });
     return items;
+  }
+
+  // ---------- 评论收藏 ----------
+
+  async function listComments() {
+    var r = await get([KEY_COMMENTS]);
+    return Array.isArray(r[KEY_COMMENTS]) ? r[KEY_COMMENTS].slice() : [];
+  }
+
+  async function getComment(rpid) {
+    var list = await listComments();
+    return list.find(function (c) { return String(c.rpid) === String(rpid); }) || null;
+  }
+
+  async function saveComment(rec) {
+    var list = await listComments();
+    var record = Object.assign({}, rec, { savedAt: rec.savedAt || Date.now() });
+    var i = list.findIndex(function (c) { return String(c.rpid) === String(record.rpid); });
+    if (i >= 0) list[i] = record;
+    else list.unshift(record);
+    await set({ [KEY_COMMENTS]: list });
+    return record;
+  }
+
+  async function deleteComment(rpid) {
+    var list = await listComments();
+    var next = list.filter(function (c) { return String(c.rpid) !== String(rpid); });
+    await set({ [KEY_COMMENTS]: next });
+    return next;
+  }
+
+  async function commentsByKey(key) {
+    var list = await listComments();
+    return list.filter(function (c) { return String(c.key) === String(key); });
+  }
+
+  async function moveComment(rpid, folderId) {
+    var list = await listComments();
+    var it = list.find(function (c) { return String(c.rpid) === String(rpid); });
+    if (it) it.folderId = folderId;
+    await set({ [KEY_COMMENTS]: list });
+    return list;
+  }
+
+  async function commentCounts() {
+    var list = await listComments();
+    var map = {};
+    list.forEach(function (c) {
+      map[c.key] = (map[c.key] || 0) + 1;
+      if (c.folderId) map['folder:' + c.folderId] = (map['folder:' + c.folderId] || 0) + 1;
+    });
+    return map;
+  }
+
+  // 收藏一条评论，同时确保它的父视频/动态也在收藏里（同一收藏夹）
+  async function saveCommentWithParent(rec) {
+    var folderId = rec.folderId || DEFAULT_FOLDER.id;
+    var parent = await findItemByKey(rec.key);
+    if (!parent && rec.targetUrl) {
+      parent = await saveItem({
+        key: rec.key,
+        did: rec.key,
+        type: rec.oidType || 'video',
+        url: rec.targetUrl,
+        title: rec.targetTitle || '',
+        author: rec.targetAuthor || '',
+        avatar: rec.targetAvatar || '',
+        auto: true,
+        folderId: folderId
+      });
+    }
+    var saved = await saveComment(Object.assign({}, rec, { folderId: folderId }));
+    return { comment: saved, parent: parent };
   }
 
   async function counts() {
@@ -108,23 +193,25 @@
   async function exportAll() {
     var folders = await listFolders();
     var items = await listItems();
-    return JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), folders: folders, items: items }, null, 2);
+    var comments = await listComments();
+    return JSON.stringify({ version: 2, exportedAt: new Date().toISOString(), folders: folders, items: items, comments: comments }, null, 2);
   }
 
   async function importAll(text) {
     var data = typeof text === 'string' ? JSON.parse(text) : text;
     var folders = Array.isArray(data.folders) ? data.folders : [];
     var items = Array.isArray(data.items) ? data.items : [];
+    var comments = Array.isArray(data.comments) ? data.comments : [];
     if (!folders.some(function (f) { return f.id === DEFAULT_FOLDER.id; })) folders.unshift(Object.assign({}, DEFAULT_FOLDER));
-    await set({ [KEY_FOLDERS]: folders, [KEY_ITEMS]: items });
-    return { folders: folders.length, items: items.length };
+    await set({ [KEY_FOLDERS]: folders, [KEY_ITEMS]: items, [KEY_COMMENTS]: comments });
+    return { folders: folders.length, items: items.length, comments: comments.length };
   }
 
   function onChange(cb) {
     try {
       chrome.storage.onChanged.addListener(function (changes, area) {
         if (area !== 'local') return;
-        if (changes[KEY_FOLDERS] || changes[KEY_ITEMS]) cb();
+        if (changes[KEY_FOLDERS] || changes[KEY_ITEMS] || changes[KEY_COMMENTS]) cb();
       });
     } catch (e) { /* ignore */ }
   }
@@ -136,10 +223,20 @@
     deleteFolder: deleteFolder,
     listItems: listItems,
     getItem: getItem,
+    itemKey: itemKey,
+    findItemByKey: findItemByKey,
     saveItem: saveItem,
     deleteItem: deleteItem,
     moveItem: moveItem,
     counts: counts,
+    listComments: listComments,
+    getComment: getComment,
+    saveComment: saveComment,
+    deleteComment: deleteComment,
+    commentsByKey: commentsByKey,
+    moveComment: moveComment,
+    commentCounts: commentCounts,
+    saveCommentWithParent: saveCommentWithParent,
     exportAll: exportAll,
     importAll: importAll,
     onChange: onChange

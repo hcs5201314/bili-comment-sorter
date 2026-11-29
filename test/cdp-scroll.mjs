@@ -1,0 +1,11 @@
+const port = process.argv[2] || '9341';
+const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+const page = list.find((t) => t.type === 'page' && t.url.includes('bilibili'));
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+let id = 0; const pending = new Map();
+ws.onmessage = (ev) => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); } };
+await new Promise((r) => (ws.onopen = r));
+const send = (method, params = {}) => new Promise((res) => { const i = ++id; pending.set(i, res); ws.send(JSON.stringify({ id: i, method, params })); });
+await send('Runtime.evaluate', { expression: `(() => { const bc = document.querySelector('bili-comments'); if (bc) window.scrollTo(0, bc.getBoundingClientRect().top + window.scrollY - 100); else window.scrollTo(0, document.body.scrollHeight * 0.6); return true; })()` });
+console.log('scrolled');
+ws.close();

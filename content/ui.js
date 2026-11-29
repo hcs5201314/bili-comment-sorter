@@ -193,7 +193,64 @@ button { font-family: inherit; }
   border-bottom: 1px solid var(--bcs-line);
   content-visibility: auto;
   contain-intrinsic-size: auto 96px;
+  position: relative;
 }
+.bcs-cfav {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--bcs-sub);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: .55;
+  transition: .15s;
+}
+.bcs-cfav:hover { opacity: 1; background: var(--bcs-bg2); }
+.bcs-cfav.on { color: #ffb300; opacity: 1; }
+.bcs-favpop {
+  position: fixed;
+  z-index: 2147483647;
+  width: 268px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--bcs-bg);
+  border: 1px solid var(--bcs-line);
+  box-shadow: 0 10px 30px rgba(0,0,0,.18);
+  font-size: 12px;
+  color: var(--bcs-text);
+}
+.bcs-favpop h4 { margin: 0 0 8px; font-size: 13px; }
+.bcs-favpop .row { display: flex; gap: 6px; margin-bottom: 8px; }
+.bcs-favpop select, .bcs-favpop input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--bcs-line);
+  background: var(--bcs-bg2);
+  color: var(--bcs-text);
+  font-size: 12px;
+  outline: none;
+}
+.bcs-favpop .btns { display: flex; gap: 8px; justify-content: flex-end; }
+.bcs-favpop .btns button {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid var(--bcs-line);
+  background: var(--bcs-bg2);
+  color: var(--bcs-text);
+  cursor: pointer;
+  font-size: 12px;
+}
+.bcs-favpop .btns .ok { background: var(--bcs-brand); border-color: var(--bcs-brand); color: #fff; }
 .bcs-avatar {
   width: 36px;
   height: 36px;
@@ -373,6 +430,7 @@ button { font-family: inherit; }
     this._fillTimer = null;
     this._searchTimer = null;
     this._mounted = false;
+    this.favRpids = new Set();
     this.mount();
   }
 
@@ -511,6 +569,14 @@ button { font-family: inherit; }
     };
     clearTimeout(this._saveTimer);
     clearTimeout(this._fillTimer);
+    this.favRpids = new Set();
+    var self = this;
+    if (global.BiliFav) {
+      global.BiliFav.listComments().then(function (list) {
+        self.favRpids = new Set(list.map(function (c) { return String(c.rpid); }));
+        self.refreshFavMarks();
+      }).catch(function () { /* ignore */ });
+    }
     if (this.el) {
       this.el.list.replaceChildren();
       this.el.search.value = '';
@@ -802,7 +868,152 @@ button { font-family: inherit; }
     }
 
     item.appendChild(main);
+
+    var self = this;
+    var favBtn = document.createElement('button');
+    favBtn.type = 'button';
+    favBtn.className = 'bcs-cfav';
+    favBtn.title = '收藏这条评论';
+    favBtn.dataset.rpid = String(c.rpid);
+    favBtn.textContent = this.favRpids.has(String(c.rpid)) ? '★' : '☆';
+    if (this.favRpids.has(String(c.rpid))) favBtn.classList.add('on');
+    favBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      self.openCommentFav(c, favBtn);
+    });
+    item.appendChild(favBtn);
+
     return item;
+  };
+
+  // 评论收藏浮层
+  CommentPanel.prototype.ensureFavPop = function () {
+    if (this._favPop) return this._favPop;
+    var root = this.host && this.host.shadowRoot;
+    if (!root) return null;
+    var self = this;
+
+    var pop = document.createElement('div');
+    pop.className = 'bcs-favpop';
+    pop.hidden = true;
+
+    var h4 = document.createElement('h4');
+    h4.textContent = '收藏这条评论';
+    pop.appendChild(h4);
+
+    var row1 = document.createElement('div');
+    row1.className = 'row';
+    var sel = document.createElement('select');
+    row1.appendChild(sel);
+    pop.appendChild(row1);
+
+    var row2 = document.createElement('div');
+    row2.className = 'row';
+    var note = document.createElement('input');
+    note.type = 'text';
+    note.placeholder = '备注（可选）';
+    note.maxLength = 100;
+    row2.appendChild(note);
+    pop.appendChild(row2);
+
+    var btns = document.createElement('div');
+    btns.className = 'btns';
+    var cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'cancel';
+    cancel.textContent = '取消';
+    var ok = document.createElement('button');
+    ok.type = 'button';
+    ok.className = 'ok';
+    ok.textContent = '收藏';
+    btns.appendChild(cancel);
+    btns.appendChild(ok);
+    pop.appendChild(btns);
+
+    cancel.addEventListener('click', function () { pop.hidden = true; });
+    ok.addEventListener('click', function () { self.commitCommentFav(sel.value, note.value); });
+
+    root.appendChild(pop);
+    this._favPop = pop;
+    this._favSel = sel;
+    this._favNote = note;
+    return pop;
+  };
+
+  CommentPanel.prototype.openCommentFav = async function (c, btn) {
+    var pop = this.ensureFavPop();
+    if (!pop) return;
+    this._favTarget = c;
+    this._favBtn = btn;
+    this._favNote.value = '';
+    try {
+      var folders = await BiliFav.listFolders();
+      this._favSel.replaceChildren();
+      folders.forEach(function (f) {
+        var opt = document.createElement('option');
+        opt.value = f.id;
+        opt.textContent = f.name;
+        this._favSel.appendChild(opt);
+      }, this);
+    } catch (e) { /* ignore */ }
+
+    var r = btn.getBoundingClientRect();
+    var w = 268;
+    var h = 160;
+    var left = Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8));
+    var top = r.bottom + 6;
+    if (top + h > window.innerHeight) top = Math.max(8, r.top - h - 6);
+    pop.style.left = left + 'px';
+    pop.style.top = top + 'px';
+    pop.hidden = false;
+  };
+
+  CommentPanel.prototype.commitCommentFav = async function (folderId, note) {
+    var c = this._favTarget;
+    var btn = this._favBtn;
+    if (!c || !btn) return;
+    var info = this.state.info || {};
+    var member = c.member || {};
+    var content = c.content || {};
+    var bvid = this.state.bvid;
+    try {
+      await BiliFav.saveCommentWithParent({
+        rpid: String(c.rpid),
+        key: bvid,
+        oidType: 'video',
+        targetUrl: 'https://www.bilibili.com/video/' + bvid,
+        targetTitle: info.title || '',
+        targetAuthor: '',
+        targetAvatar: '',
+        author: member.uname || '匿名用户',
+        avatar: member.face || '',
+        text: content.message || '',
+        ctime: c.ctime || 0,
+        like: c.like || 0,
+        isUp: !!(info.ownerMid && member.mid === info.ownerMid),
+        floor: c.floor || 0,
+        folderId: folderId || BiliFav.DEFAULT_FOLDER.id,
+        note: note || ''
+      });
+      this.favRpids.add(String(c.rpid));
+      this.refreshFavMarks();
+      if (this._favPop) this._favPop.hidden = true;
+    } catch (e) {
+      if (this.el && this.el.status) {
+        this.el.status.textContent = '收藏失败：' + (e && e.message ? e.message : e);
+        this.el.status.classList.add('error');
+      }
+    }
+  };
+
+  CommentPanel.prototype.refreshFavMarks = function () {
+    if (!this.el) return;
+    var marks = this.el.list.querySelectorAll('.bcs-cfav');
+    for (var i = 0; i < marks.length; i++) {
+      var on = this.favRpids.has(String(marks[i].dataset.rpid || ''));
+      marks[i].textContent = on ? '★' : '☆';
+      marks[i].classList.toggle('on', on);
+    }
   };
 
   CommentPanel.prototype.render = function () {
