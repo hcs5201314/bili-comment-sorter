@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>收藏夹 · 新版布局效果图</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font: 13px/1.6 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    color: #18191c; background: #f4f5f7;
+    -webkit-font-smoothing: antialiased;
+  }
+  .top {
+    height: 56px; display: flex; align-items: center; gap: 14px;
+    padding: 0 20px; background: #fff; border-bottom: 1px solid #e9eaec;
+    position: sticky; top: 0; z-index: 5;
+  }
+  .brand { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 7px; }
+  .brand .star { color: #ffb300; font-size: 17px; }
+  .stat { color: #9499a0; font-size: 12px; }
+  .grow { flex: 1; }
+  .search {
+    width: 240px; height: 32px; border: 1px solid #e3e5e7; border-radius: 8px;
+    padding: 0 11px; font-size: 12.5px; color: #18191c; background: #f7f8fa; outline: none;
+  }
+  .btn {
+    height: 32px; padding: 0 13px; border: 1px solid #e3e5e7; border-radius: 8px;
+    background: #fff; font-size: 12.5px; color: #18191c; cursor: pointer;
+  }
+  .btn.primary { background: #00aeec; border-color: #00aeec; color: #fff; font-weight: 600; }
+
+  .main { display: flex; align-items: flex-start; gap: 16px; padding: 16px 20px 40px; }
+
+  /* 左侧收藏夹 */
+  .side { width: 218px; flex: 0 0 218px; position: sticky; top: 72px; }
+  .side-card { background: #fff; border: 1px solid #e9eaec; border-radius: 12px; padding: 8px; }
+  .fitem {
+    display: flex; align-items: center; gap: 9px; padding: 8px 9px; border-radius: 8px;
+    cursor: pointer; color: #41464e; font-size: 13px;
+  }
+  .fitem.on { background: #e6f7fd; color: #0086b3; font-weight: 600; }
+  .fitem .ava {
+    width: 24px; height: 24px; border-radius: 50%; flex: 0 0 24px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; color: #fff;
+  }
+  .fitem .all-ico { width: 24px; height: 24px; border-radius: 7px; background: #eef0f2; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+  .fitem .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fitem .cnt { font-size: 11.5px; color: #9499a0; font-weight: 400; }
+  .fitem.on .cnt { color: #0086b3; }
+  .fsub { font-size: 11px; color: #b0b4ba; padding: 2px 9px 6px 42px; }
+  .newbox { display: flex; gap: 6px; padding: 8px 4px 4px; }
+  .newbox input {
+    flex: 1; height: 30px; border: 1px solid #e3e5e7; border-radius: 7px; padding: 0 9px;
+    font-size: 12px; background: #f7f8fa; outline: none;
+  }
+  .newbox .add {
+    width: 30px; height: 30px; border: none; border-radius: 7px; background: #00aeec; color: #fff;
+    font-size: 16px; cursor: pointer;
+  }
+
+  /* 右侧列表 */
+  .feed { flex: 1; min-width: 0; }
+  .grouphead {
+    display: flex; align-items: center; gap: 10px; margin: 2px 2px 12px;
+  }
+  .grouphead .t { font-size: 14px; font-weight: 700; }
+  .grouphead .sub { font-size: 12px; color: #9499a0; }
+  .seg { display: flex; background: #eceef1; border-radius: 8px; padding: 2px; }
+  .seg span { padding: 4px 11px; font-size: 12px; border-radius: 6px; color: #61666d; cursor: pointer; }
+  .seg span.on { background: #fff; color: #18191c; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+
+  .card {
+    background: #fff; border: 1px solid #e9eaec; border-radius: 12px;
+    padding: 14px 16px 10px; margin-bottom: 14px;
+  }
+  .card.hero { box-shadow: 0 6px 20px rgba(0, 0, 0, .05); border-color: #dbe9f5; }
+  .chead { display: flex; align-items: center; gap: 9px; margin-bottom: 9px; }
+  .ava-lg {
+    width: 34px; height: 34px; border-radius: 50%; flex: 0 0 34px;
+    display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff;
+  }
+  .cname { font-size: 13.5px; font-weight: 700; }
+  .ctime { font-size: 11.5px; color: #9499a0; }
+  .tag {
+    margin-left: auto; font-size: 11px; padding: 2px 8px; border-radius: 20px;
+    background: #eef7ff; color: #0086b3;
+  }
+  .tag.video { background: #fff1f0; color: #d3382f; }
+  .ctext { font-size: 13px; line-height: 1.75; color: #2f3338; margin-bottom: 10px; }
+  .cimgs { display: flex; gap: 7px; margin-bottom: 12px; }
+  .cimgs .ph {
+    width: 108px; height: 76px; border-radius: 8px; flex: 0 0 auto;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; color: rgba(255,255,255,.9); letter-spacing: .5px;
+  }
+
+  /* 折叠区 */
+  .cbox { border-top: 1px dashed #e6e8ea; padding-top: 9px; }
+  .cbox-head { display: flex; align-items: center; gap: 8px; }
+  .cbox-head .lab {
+    font-size: 12.5px; font-weight: 600; color: #00aeec; cursor: pointer;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .cbox-head .chev { font-size: 10px; transition: .2s; }
+  .cbox-head .tip { font-size: 11.5px; color: #b0b4ba; }
+  .cbox.closed .cbody { display: none; }
+
+  .cbody { margin-top: 8px; }
+  .crow {
+    display: flex; gap: 9px; padding: 8px 9px; border-radius: 9px; background: #f8f9fa;
+    margin-bottom: 6px;
+  }
+  .crow:last-child { margin-bottom: 0; }
+  .crow .ava-s {
+    width: 22px; height: 22px; border-radius: 50%; flex: 0 0 22px;
+    display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: #fff;
+  }
+  .crow .cmain { flex: 1; min-width: 0; }
+  .crow .ctop { display: flex; align-items: baseline; gap: 8px; }
+  .crow .who { font-size: 12px; font-weight: 600; }
+  .crow .when { font-size: 11px; color: #9499a0; }
+  .crow .body { font-size: 12.5px; color: #2f3338; margin-top: 2px; }
+  .crow .note {
+    display: inline-block; margin-top: 4px; font-size: 11.5px; color: #8a6d00;
+    background: #fff7e0; border-radius: 5px; padding: 1px 7px;
+  }
+  .crow .ops { display: flex; align-items: flex-start; gap: 6px; }
+  .crow .op {
+    height: 24px; padding: 0 9px; border: 1px solid #e3e5e7; border-radius: 7px;
+    background: #fff; font-size: 11.5px; color: #41464e; cursor: pointer; white-space: nowrap;
+  }
+  .crow .op.del { color: #9499a0; padding: 0 7px; }
+
+  .foot { font-size: 11.5px; color: #b0b4ba; padding: 4px 2px 0; display: flex; gap: 14px; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div class="brand"><span class="star">★</span> 收藏夹</div>
+    <div class="stat">共 12 条收藏 · 8 条评论 · 3 个收藏夹</div>
+    <div class="grow"></div>
+    <input class="search" placeholder="搜索正文 / 作者 / 备注">
+    <button class="btn">导出 JSON</button>
+    <button class="btn">导入 JSON</button>
+  </div>
+
+  <div class="main">
+    <aside class="side">
+      <div class="side-card">
+        <div class="fitem"><span class="all-ico">▦</span><span class="name">全部收藏</span><span class="cnt">12</span></div>
+        <div class="fitem on"><span class="ava" style="background:#f2a03d">虎</span><span class="name">快乐的小虎哥</span><span class="cnt">7</span></div>
+        <div class="fsub">按作者自动命名</div>
+        <div class="fitem"><span class="ava" style="background:#4f9cf7">甘</span><span class="name">壹根甘蔗</span><span class="cnt">3</span></div>
+        <div class="fitem"><span class="ava" style="background:#9b8cf0">默</span><span class="name">默认收藏夹</span><span class="cnt">2</span></div>
+        <div class="newbox"><input placeholder="新建收藏夹"><button class="add">+</button></div>
+      </div>
+    </aside>
+
+    <section class="feed">
+      <div class="grouphead">
+        <span class="t">快乐的小虎哥</span>
+        <span class="sub">7 条收藏 · 按发布时间排序</span>
+        <div class="grow"></div>
+        <div class="seg"><span>最早 → 最新</span><span class="on">最新 → 最早</span></div>
+      </div>
+
+      <article class="card hero">
+        <div class="chead">
+          <span class="ava-lg" style="background:#f2a03d">虎</span>
+          <div><div class="cname">快乐的小虎哥</div><div class="ctime">2024-06-12 18:30 · 图文动态</div></div>
+          <span class="tag">动态</span>
+        </div>
+        <div class="ctext">今天去吃了楼下的牛肉面，汤头很浓，面条筋道，老板说开了十二年了。推荐给附近的朋友，记得加一份卤蛋。</div>
+        <div class="cimgs">
+          <div class="ph" style="background:linear-gradient(135deg,#f6b26b,#e08b3a)">牛肉面</div>
+          <div class="ph" style="background:linear-gradient(135deg,#8bc6a8,#4f9e7a)">小店门面</div>
+        </div>
+
+        <div class="cbox">
+          <div class="cbox-head">
+            <span class="lab">💬 2 条评论收藏 <span class="chev">▾</span></span>
+            <span class="tip">点标题可折叠</span>
+          </div>
+          <div class="cbody">
+            <div class="crow">
+              <span class="ava-s" style="background:#7aa7f0">小</span>
+              <div class="cmain">
+                <div class="ctop"><span class="who">小明的日常</span><span class="when">2024-06-12 19:02</span></div>
+                <div class="body">牛肉面哪家？求个地址，周末想去</div>
+                <span class="note">备注：下次去吃</span>
+              </div>
+              <div class="ops"><button class="op">跳转 ↗</button><button class="op del">×</button></div>
+            </div>
+            <div class="crow">
+              <span class="ava-s" style="background:#e98b8b">阿</span>
+              <div class="cmain">
+                <div class="ctop"><span class="who">阿树</span><span class="when">2024-06-12 20:15</span></div>
+                <div class="body">这个卤蛋确实可以，我上周刚去过</div>
+              </div>
+              <div class="ops"><button class="op">跳转 ↗</button><button class="op del">×</button></div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="chead">
+          <span class="ava-lg" style="background:#f2a03d">虎</span>
+          <div><div class="cname">快乐的小虎哥</div><div class="ctime">2024-05-03 09:12 · 图文动态</div></div>
+          <span class="tag">动态</span>
+        </div>
+        <div class="ctext">整理了一下最近拍的猫片，这只橘猫已经在我家楼下蹲了三个月了，见我就跑。</div>
+        <div class="cimgs">
+          <div class="ph" style="background:linear-gradient(135deg,#f7c873,#dd9a3f)">橘猫 01</div>
+          <div class="ph" style="background:linear-gradient(135deg,#c8b6f2,#9b8cf0)">橘猫 02</div>
+          <div class="ph" style="background:linear-gradient(135deg,#9fd6c2,#5aa88c)">橘猫 03</div>
+        </div>
+        <div class="cbox closed">
+          <div class="cbox-head">
+            <span class="lab">💬 1 条评论收藏 <span class="chev">▸</span></span>
+            <span class="tip">已折叠</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="chead">
+          <span class="ava-lg" style="background:#f2a03d">虎</span>
+          <div><div class="cname">快乐的小虎哥</div><div class="ctime">2024-03-21 21:04 · 视频投稿</div></div>
+          <span class="tag video">视频</span>
+        </div>
+        <div class="ctext">【vlog】周末去爬了趟山，全程没坐缆车，腿到现在还是抖的。</div>
+        <div class="cimgs">
+          <div class="ph" style="background:linear-gradient(135deg,#7fb2e8,#3f7fc4)">视频封面</div>
+        </div>
+        <div class="cbox closed">
+          <div class="cbox-head">
+            <span class="lab">💬 2 条评论收藏 <span class="chev">▸</span></span>
+            <span class="tip">已折叠</span>
+          </div>
+        </div>
+      </article>
+
+      <div class="foot">
+        <span>共 7 条收藏</span>
+        <span>·</span>
+        <span>评论收藏会随所属动态一起显示</span>
+        <span>·</span>
+        <span>同一作者的动态自动归到以作者命名的收藏夹</span>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

@@ -47,12 +47,71 @@
     return null;
   }
 
+  // 把「2024-06-12 18:30」「3天前」「昨天」这类时间文案换成时间戳（秒）
+  function parseTimeText(s) {
+    s = String(s || '').trim();
+    if (!s) return 0;
+    var m = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})(?:\s+(\d{1,2}):(\d{2}))?/);
+    if (m) return Math.floor(new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)).getTime() / 1000);
+    var now = Math.floor(Date.now() / 1000);
+    var d = s.match(/(\d+)\s*天前/); if (d) return now - +d[1] * 86400;
+    var h = s.match(/(\d+)\s*小时前/); if (h) return now - +h[1] * 3600;
+    var mi = s.match(/(\d+)\s*分钟前/); if (mi) return now - +mi[1] * 60;
+    if (s.indexOf('昨天') >= 0) return now - 86400;
+    if (s.indexOf('前天') >= 0) return now - 172800;
+    return 0;
+  }
+
+  // 评论在 shadowRoot 里，往上找它所属的动态卡片
+  function dynCardOf(el) {
+    var node = el;
+    for (var guard = 0; node && guard < 12; guard++) {
+      if (node.closest) {
+        var card = node.closest('.bili-dyn-item');
+        if (card) return card;
+      }
+      var root = node.getRootNode && node.getRootNode();
+      if (root && root.host) { node = root.host; continue; }
+      break;
+    }
+    return null;
+  }
+
+  function dynMeta(card) {
+    if (!card) return {};
+    var nameEl = card.querySelector('.bili-dyn-title__text, .bili-dyn-title__name, .bili-dyn-author__name');
+    var timeEl = card.querySelector('.bili-dyn-time');
+    var avEl = card.querySelector('.bili-dyn-avatar img, .bili-avatar img');
+    var bodyEl = card.querySelector('.bili-dyn-item__body, .bili-dyn-content__orig__desc');
+    var txt = timeEl ? timeEl.textContent.trim() : '';
+    return {
+      author: nameEl ? nameEl.textContent.trim() : '',
+      avatar: avEl ? avEl.src : '',
+      text: bodyEl ? bodyEl.innerText.replace(/\s+/g, ' ').trim().slice(0, 300) : '',
+      timeText: txt,
+      pubTime: parseTimeText(txt)
+    };
+  }
+
+  function videoMeta() {
+    var nameEl = document.querySelector('.up-name, .up-info--name, a.up-name, .up-detail-top .up-name');
+    var dEl = document.querySelector('.pubdate, .video-info-detail .pubdate');
+    var txt = dEl ? dEl.textContent.trim() : '';
+    return {
+      author: nameEl ? nameEl.textContent.trim() : '',
+      avatar: '',
+      timeText: txt,
+      pubTime: parseTimeText(txt)
+    };
+  }
+
   // 评论自身的 oid/type 才是权威归属：动态页里的视频投稿卡片，评论 oid 是 aid、type=1，
   // 不能按「当前页面是动态页」来猜，否则会跳回动态列表。
   function contextFor(el) {
     var oid = String(el.getAttribute('data-bcs-oid') || '');
     var type = Number(el.getAttribute('data-bcs-type') || 0);
     if (oid && type === 1) {
+      var vm = videoMeta();
       var bv = '';
       var m = location.pathname.match(/\/video\/(BV[0-9A-Za-z]+)/);
       if (m) bv = m[1];
@@ -61,15 +120,27 @@
         key: 'av' + oid,
         type: 'video',
         url: 'https://www.bilibili.com/video/' + (bv || ('av' + oid)),
-        title: t || ('视频 av' + oid)
+        title: t || ('视频 av' + oid),
+        author: vm.author || '',
+        avatar: vm.avatar || '',
+        pubTime: vm.pubTime || 0,
+        timeText: vm.timeText || ''
       };
     }
     if (oid && (type === 11 || type === 17 || type === 19)) {
+      // 动态详情页的评论区和动态卡片是兄弟节点，评论往上找不到 .bili-dyn-item，退回页面里那张卡片
+      var card = dynCardOf(el) || document.querySelector('.bili-dyn-item');
+      var dm = dynMeta(card);
       return {
         key: String(oid),
         type: 'dynamic',
         url: 'https://t.bilibili.com/' + oid,
-        title: '动态 ' + oid
+        title: dm.author ? (dm.author + ' 的动态') : ('动态 ' + oid),
+        text: dm.text || '',
+        author: dm.author || '',
+        avatar: dm.avatar || '',
+        pubTime: dm.pubTime || 0,
+        timeText: dm.timeText || ''
       };
     }
     return pageContext();
@@ -196,6 +267,14 @@
     sel.replaceChildren();
     try {
       var folders = await global.BiliFav.listFolders();
+      // 默认按作者归夹，用户也可以手动选一个已有收藏夹
+      if (ctx.author) {
+        var auto = document.createElement('option');
+        auto.value = '__auto__';
+        auto.textContent = '按作者自动（' + ctx.author + '）';
+        auto.selected = true;
+        sel.appendChild(auto);
+      }
       folders.forEach(function (f) {
         var o = document.createElement('option');
         o.value = f.id;
@@ -227,8 +306,11 @@
         oidType: target.ctx.type,
         targetUrl: target.ctx.url,
         targetTitle: target.ctx.title,
-        targetAuthor: '',
-        targetAvatar: '',
+        targetText: target.ctx.text || '',
+        targetAuthor: target.ctx.author || '',
+        targetAvatar: target.ctx.avatar || '',
+        pubTime: target.ctx.pubTime || 0,
+        targetTimeText: target.ctx.timeText || '',
         author: d.author || '匿名用户',
         avatar: d.avatar || '',
         text: d.text || '',
@@ -236,7 +318,8 @@
         like: d.like || 0,
         isUp: false,
         floor: 0,
-        folderId: sel.value || global.BiliFav.DEFAULT_FOLDER.id,
+        folderId: sel.value === '__auto__' ? null : (sel.value || global.BiliFav.DEFAULT_FOLDER.id),
+        autoFolder: sel.value === '__auto__',
         note: note.value || ''
       });
       favRpids.add(String(target.el.getAttribute('data-bcs-rpid')));

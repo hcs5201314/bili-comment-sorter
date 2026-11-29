@@ -6,11 +6,11 @@
 <title>B站动态收藏夹</title>
 <style>
   :root {
-    --bg: #f6f7f8; --card: #fff; --fg: #18191c; --muted: #9499a0;
+    --bg: #f6f7f8; --bg2: #eef0f3; --card: #fff; --fg: #18191c; --muted: #9499a0;
     --line: #e3e5e7; --accent: #00aeec; --accent2: #ffb300; --danger: #f56c6c;
   }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #18191c; --card: #232528; --fg: #e3e5e7; --muted: #9499a0; --line: #323438; }
+    :root { --bg: #18191c; --bg2: #2b2d31; --card: #232528; --fg: #e3e5e7; --muted: #9499a0; --line: #323438; }
   }
   * { box-sizing: border-box; }
   body {
@@ -47,6 +47,7 @@
   aside .folder:hover { background: var(--bg); }
   aside .folder.active { background: rgba(0, 174, 236, .12); color: var(--accent); font-weight: 600; }
   aside .folder .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  aside .folder img.fav { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; background: var(--bg2); }
   aside .folder .cnt { font-size: 12px; color: var(--muted); }
   aside .folder.active .cnt { color: var(--accent); }
   aside .folder .ops { display: none; gap: 4px; }
@@ -60,6 +61,18 @@
     border-radius: 8px; background: var(--bg); color: var(--fg); outline: none;
   }
   main { flex: 1; min-width: 0; }
+  .bar { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .bar .vtitle { font-size: 15px; font-weight: 600; }
+  .bar .vmeta { font-size: 12px; color: var(--muted); }
+  .bar .spacer { flex: 1; }
+  .bar .sort { padding: 5px 10px; font-size: 12px; border-radius: 999px; }
+  .bar .sort.on { background: var(--card); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .card { position: relative; }
+  .card .tag {
+    position: absolute; right: 12px; top: 12px; font-size: 11px; padding: 2px 8px;
+    border-radius: 999px; background: rgba(0,174,236,.12); color: var(--accent);
+  }
+  .card .tag.video { background: rgba(245,108,108,.12); color: var(--danger); }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
   .card {
     background: var(--card); border: 1px solid var(--line); border-radius: 12px;
@@ -121,10 +134,17 @@
 <div class="layout">
   <aside id="folders"></aside>
   <main>
+    <div class="bar">
+      <span class="vtitle" id="vtitle">全部收藏</span>
+      <span class="vmeta" id="vmeta"></span>
+      <span class="spacer"></span>
+      <button class="sort" id="sortAsc" title="按发布时间，早的在前">最早 → 最新</button>
+      <button class="sort on" id="sortDesc" title="按发布时间，新的在前">最新 → 最早</button>
+    </div>
     <div class="grid" id="grid"></div>
     <div class="empty" id="empty" style="display:none">
       <b>还没有收藏</b>
-      打开 B 站动态页，点每条动态上的 ☆ 就能收藏到这里。
+      打开 B 站动态页，点每条动态上的 ☆ 就能收藏到这里；评论区的 ☆ 会把评论挂到它所属的视频/动态下面。
     </div>
   </main>
 </div>

@@ -162,9 +162,24 @@
     return map;
   }
 
+  // 按名字找收藏夹，没有就建一个（用于「同作者自动归组」）
+  async function ensureFolder(name) {
+    var folders = await listFolders();
+    var hit = folders.find(function (f) { return f.name === name; });
+    if (hit) return hit.id;
+    var id = uid('f');
+    folders.push({ id: id, name: name, createdAt: Date.now(), auto: true });
+    await set({ [KEY_FOLDERS]: folders });
+    return id;
+  }
+
   // 收藏一条评论，同时确保它的父视频/动态也在收藏里（同一收藏夹）
   async function saveCommentWithParent(rec) {
     var folderId = rec.folderId || DEFAULT_FOLDER.id;
+    // 同一个作者的动态/视频默认归到一个以作者名命名的收藏夹里
+    if (rec.autoFolder !== false && rec.targetAuthor) {
+      folderId = await ensureFolder(String(rec.targetAuthor).trim());
+    }
     var parent = await findItemByKey(rec.key);
     if (!parent && rec.targetUrl) {
       parent = await saveItem({
@@ -173,11 +188,21 @@
         type: rec.oidType || 'video',
         url: rec.targetUrl,
         title: rec.targetTitle || '',
+        text: rec.targetText || '',
         author: rec.targetAuthor || '',
         avatar: rec.targetAvatar || '',
+        pubTime: rec.pubTime || 0,
+        timeText: rec.targetTimeText || '',
         auto: true,
         folderId: folderId
       });
+    } else if (parent && rec.targetAuthor && !parent.author) {
+      parent = await saveItem(Object.assign({}, parent, {
+        author: rec.targetAuthor,
+        avatar: parent.avatar || rec.targetAvatar || '',
+        pubTime: parent.pubTime || rec.pubTime || 0,
+        timeText: parent.timeText || rec.targetTimeText || ''
+      }));
     }
     var saved = await saveComment(Object.assign({}, rec, { folderId: folderId }));
     return { comment: saved, parent: parent };
@@ -221,6 +246,7 @@
     listFolders: listFolders,
     saveFolder: saveFolder,
     deleteFolder: deleteFolder,
+    ensureFolder: ensureFolder,
     listItems: listItems,
     getItem: getItem,
     itemKey: itemKey,

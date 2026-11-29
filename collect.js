@@ -7,7 +7,8 @@
     items: [],
     comments: [],
     folderId: null, // null = 全部
-    keyword: ''
+    keyword: '',
+    sortDir: -1 // -1 = 最新在前，1 = 最早在前（按作者动态的发布时间）
   };
 
   var $ = function (id) { return document.getElementById(id); };
@@ -66,6 +67,13 @@
 
     state.folders.forEach(function (f) {
       var row = el('div', 'folder' + (state.folderId === f.id ? ' active' : ''));
+      var first = state.items.find(function (it) { return it.folderId === f.id; });
+      if (first && first.avatar) {
+        var av = el('img', 'fav');
+        av.src = first.avatar;
+        av.onerror = function () { av.style.display = 'none'; };
+        row.appendChild(av);
+      }
       row.appendChild(el('span', 'name', f.name));
       row.appendChild(el('span', 'cnt', String(counts[f.id] || 0)));
       var ops = el('span', 'ops');
@@ -127,10 +135,15 @@
       .filter(function (it) { return !state.folderId || it.folderId === state.folderId; })
       .filter(function (it) {
         if (!kw) return true;
-        var hay = [it.text, it.author, it.note, it.timeText].join(' ').toLowerCase();
+        var hay = [it.text, it.title, it.author, it.note, it.timeText].join(' ').toLowerCase();
         return hay.indexOf(kw) >= 0;
       })
-      .sort(function (a, b) { return (b.savedAt || 0) - (a.savedAt || 0); });
+      // 按「作者动态的发布时间」排；没有发布时间的老数据退回收藏时间
+      .sort(function (a, b) {
+        var ta = a.pubTime || a.savedAt || 0;
+        var tb = b.pubTime || b.savedAt || 0;
+        return (tb - ta) * (state.sortDir === 1 ? -1 : 1);
+      });
   }
 
   function renderGrid() {
@@ -138,6 +151,12 @@
     var arr = filtered();
     emptyEl.style.display = arr.length ? 'none' : 'block';
     arr.forEach(function (it) { gridEl.appendChild(card(it)); });
+
+    var title = state.folderId ? folderName(state.folderId) : '全部收藏';
+    $('vtitle').textContent = title;
+    var nCmt = arr.reduce(function (s, it) { return s + commentsOf(it).length; }, 0);
+    $('vmeta').textContent = arr.length + ' 条收藏' + (nCmt ? ' · ' + nCmt + ' 条评论' : '') +
+      ' · 按发布时间' + (state.sortDir === 1 ? '从早到晚' : '从晚到早');
   }
 
   function openUrl(url) {
@@ -150,7 +169,10 @@
 
   function card(it) {
     var c = el('div', 'card');
-    c.title = '打开这条动态';
+    c.title = '打开原页面';
+
+    var tag = el('span', 'tag' + (it.type === 'video' ? ' video' : ''), it.type === 'video' ? '视频' : '动态');
+    c.appendChild(tag);
 
     var head = el('div', 'head');
     var avatar = el('img');
@@ -158,12 +180,11 @@
     avatar.onerror = function () { avatar.src = 'icons/icon48.png'; };
     head.appendChild(avatar);
     var who = el('div', 'who');
-    who.appendChild(el('b', null, it.author || '未知作者'));
-    who.appendChild(el('span', null, it.timeText || new Date(it.savedAt || Date.now()).toLocaleString()));
+    who.appendChild(el('b', null, it.author || it.title || '未知作者'));
+    who.appendChild(el('span', null, it.timeText || new Date((it.pubTime || it.savedAt || Date.now()) * 1000).toLocaleString()));
     head.appendChild(who);
     c.appendChild(head);
 
-    if (it.title) c.appendChild(el('div', 'title', it.title));
     if (it.text) c.appendChild(el('div', 'body', it.text));
 
     if (it.images && it.images.length) {
@@ -232,7 +253,7 @@
   function commentBlock(list, parent) {
     var box = el('div', 'cbox');
     var head = el('div', 'chead');
-    var title = el('span', 'ctitle', '💬 ' + list.length + ' 条评论收藏');
+    var title = el('span', 'ctitle', '★ ' + list.length + ' 条评论收藏');
     head.appendChild(title);
     var toggle = el('button', 'ctoggle', '收起');
     head.appendChild(toggle);
@@ -281,6 +302,15 @@
     state.keyword = searchEl.value;
     renderGrid();
   });
+
+  function setSort(dir) {
+    state.sortDir = dir;
+    $('sortAsc').classList.toggle('on', dir === 1);
+    $('sortDesc').classList.toggle('on', dir === -1);
+    renderGrid();
+  }
+  $('sortAsc').addEventListener('click', function () { setSort(1); });
+  $('sortDesc').addEventListener('click', function () { setSort(-1); });
 
   $('export').addEventListener('click', async function () {
     var text = await BiliFav.exportAll();

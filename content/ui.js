@@ -951,6 +951,15 @@ button { font-family: inherit; }
     try {
       var folders = await BiliFav.listFolders();
       this._favSel.replaceChildren();
+      // 默认按视频作者归夹，可手动改选
+      var owner = (this.state.info && this.state.info.ownerName) || '';
+      if (owner) {
+        var auto = document.createElement('option');
+        auto.value = '__auto__';
+        auto.textContent = '按作者自动（' + owner + '）';
+        auto.selected = true;
+        this._favSel.appendChild(auto);
+      }
       folders.forEach(function (f) {
         var opt = document.createElement('option');
         opt.value = f.id;
@@ -997,8 +1006,10 @@ button { font-family: inherit; }
         oidType: 'video',
         targetUrl: 'https://www.bilibili.com/video/' + bvid,
         targetTitle: info.title || '',
-        targetAuthor: '',
-        targetAvatar: '',
+        targetAuthor: info.ownerName || '',
+        targetAvatar: info.ownerFace || '',
+        pubTime: info.pubdate || 0,
+        targetTimeText: '',
         author: member.uname || '匿名用户',
         avatar: member.face || '',
         text: content.message || '',
@@ -1006,7 +1017,8 @@ button { font-family: inherit; }
         like: c.like || 0,
         isUp: !!(info.ownerMid && member.mid === info.ownerMid),
         floor: c.floor || 0,
-        folderId: folderId || BiliFav.DEFAULT_FOLDER.id,
+        folderId: folderId === '__auto__' ? null : (folderId || BiliFav.DEFAULT_FOLDER.id),
+        autoFolder: folderId === '__auto__',
         note: note || ''
       });
       this.favRpids.add(String(c.rpid));

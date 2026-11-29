@@ -85,6 +85,9 @@
     return {
       aid: j.data.aid,
       ownerMid: j.data.owner && j.data.owner.mid,
+      ownerName: (j.data.owner && j.data.owner.name) || '',
+      ownerFace: (j.data.owner && j.data.owner.face) || '',
+      pubdate: j.data.pubdate || 0,
       replyCount: (j.data.stat && j.data.stat.reply) || 0,
       title: j.data.title || ''
     };
