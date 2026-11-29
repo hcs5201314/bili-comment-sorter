@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "B站评论时间机器",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "给 B 站视频评论区新增「最早」排序；并支持一键收藏 B 站动态、按收藏夹管理、点击跳回原动态。",
-  "minimum_chrome_version": "110",
+  "minimum_chrome_version": "111",
   "permissions": ["storage", "unlimitedStorage"],
   "host_permissions": ["https://api.bilibili.com/*"],
   "background": {
@@ -51,6 +51,16 @@
         "content/dynamic.js"
       ],
       "run_at": "document_idle",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://t.bilibili.com/*",
+        "https://space.bilibili.com/*/dynamic*"
+      ],
+      "js": ["content/dyn-main.js"],
+      "run_at": "document_start",
+      "world": "MAIN",
       "all_frames": false
     }
   ]

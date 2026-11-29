@@ -16,6 +16,16 @@
     }
     .bcs-dyn-fav-btn:hover { color: #ffb300; background: rgba(255, 179, 0, .12); transform: scale(1.06); }
     .bcs-dyn-fav-btn.on { color: #ffb300; }
+
+    .bcs-dyn-fab {
+      position: fixed; right: 20px; bottom: 96px; width: 46px; height: 46px;
+      padding: 0; border: 0; border-radius: 50%; background: #00aeec; color: #fff;
+      font-size: 20px; line-height: 1; cursor: pointer; z-index: 2147483646;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 6px 18px rgba(0, 174, 236, .45);
+      transition: transform .12s, box-shadow .15s;
+    }
+    .bcs-dyn-fab:hover { transform: scale(1.06); box-shadow: 0 8px 22px rgba(0, 174, 236, .55); }
   `;
 
   var POP_STYLE = `
@@ -340,16 +350,34 @@
     for (var i = 0; i < cards.length; i++) injectBtn(cards[i]);
   }
 
+  function mountFab() {
+    if (document.getElementById('bcs-dyn-fab')) return;
+    var btn = mk('button', 'bcs-dyn-fab', '★');
+    btn.id = 'bcs-dyn-fab';
+    btn.type = 'button';
+    btn.title = '打开动态收藏夹';
+    btn.addEventListener('click', function () {
+      try { chrome.runtime.sendMessage({ type: 'open-collect' }); } catch (e) {}
+    });
+    document.documentElement.appendChild(btn);
+  }
+
   async function start() {
     pageStyle();
     mountPop();
+    mountFab();
     await refreshFavMap();
     scan();
     observer = new MutationObserver(function () {
       clearTimeout(start._t);
       start._t = setTimeout(scan, 300);
     });
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-did']
+    });
     BiliFav.onChange(refreshFavMap);
     var lastHref = location.href;
     setInterval(function () {
