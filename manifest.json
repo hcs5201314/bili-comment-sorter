@@ -1,0 +1,57 @@
+{
+  "manifest_version": 3,
+  "name": "B站评论时间机器",
+  "version": "1.1.0",
+  "description": "给 B 站视频评论区新增「最早」排序；并支持一键收藏 B 站动态、按收藏夹管理、点击跳回原动态。",
+  "minimum_chrome_version": "110",
+  "permissions": ["storage", "unlimitedStorage"],
+  "host_permissions": ["https://api.bilibili.com/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "B站评论时间机器：打开 / 关闭面板",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.bilibili.com/video/*",
+        "https://www.bilibili.com/list/*"
+      ],
+      "js": [
+        "content/md5.js",
+        "content/wbi.js",
+        "content/store.js",
+        "content/api.js",
+        "content/ui.js",
+        "content/main.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://t.bilibili.com/*",
+        "https://space.bilibili.com/*/dynamic*"
+      ],
+      "js": [
+        "content/favstore.js",
+        "content/dynamic.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ]
+}

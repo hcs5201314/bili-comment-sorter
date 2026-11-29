@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B站动态收藏夹</title>
+<style>
+  :root {
+    --bg: #f6f7f8; --card: #fff; --fg: #18191c; --muted: #9499a0;
+    --line: #e3e5e7; --accent: #00aeec; --accent2: #ffb300; --danger: #f56c6c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #18191c; --card: #232528; --fg: #e3e5e7; --muted: #9499a0; --line: #323438; }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; font-size: 14px;
+  }
+  header {
+    position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px;
+    padding: 14px 22px; background: var(--card); border-bottom: 1px solid var(--line);
+  }
+  header h1 { font-size: 17px; margin: 0 12px 0 0; font-weight: 600; }
+  header .spacer { flex: 1; }
+  input.search {
+    width: 260px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--bg); color: var(--fg); outline: none;
+  }
+  input.search:focus { border-color: var(--accent); }
+  button {
+    padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--card); color: var(--fg); cursor: pointer; font-size: 13px;
+  }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: #0098d1; color: #fff; }
+  .layout { display: flex; gap: 20px; padding: 20px 22px 60px; align-items: flex-start; }
+  aside {
+    position: sticky; top: 78px; width: 220px; flex: 0 0 220px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px;
+  }
+  aside .folder {
+    display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 8px;
+    cursor: pointer; color: var(--fg); user-select: none;
+  }
+  aside .folder:hover { background: var(--bg); }
+  aside .folder.active { background: rgba(0, 174, 236, .12); color: var(--accent); font-weight: 600; }
+  aside .folder .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  aside .folder .cnt { font-size: 12px; color: var(--muted); }
+  aside .folder.active .cnt { color: var(--accent); }
+  aside .folder .ops { display: none; gap: 4px; }
+  aside .folder:hover .ops { display: flex; }
+  aside .folder .ops button {
+    padding: 2px 5px; font-size: 12px; border: 0; background: transparent; color: var(--muted);
+  }
+  aside .newfolder { margin-top: 8px; display: flex; gap: 6px; }
+  aside .newfolder input {
+    flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid var(--line);
+    border-radius: 8px; background: var(--bg); color: var(--fg); outline: none;
+  }
+  main { flex: 1; min-width: 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 14px; display: flex; flex-direction: column; gap: 10px; cursor: pointer;
+    transition: border-color .15s, transform .12s;
+  }
+  .card:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .card .head { display: flex; align-items: center; gap: 8px; }
+  .card .head img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: var(--bg); }
+  .card .head .who { flex: 1; min-width: 0; }
+  .card .head .who b { display: block; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card .head .who span { font-size: 12px; color: var(--muted); }
+  .card .body { font-size: 13px; line-height: 1.55; color: var(--fg); white-space: pre-wrap;
+    display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .card .pics { display: flex; gap: 6px; }
+  .card .pics img { width: 64px; height: 64px; object-fit: cover; border-radius: 6px; }
+  .card .note { font-size: 12px; color: var(--accent2); background: rgba(255,179,0,.1);
+    padding: 6px 8px; border-radius: 6px; }
+  .card .foot { display: flex; align-items: center; gap: 8px; }
+  .card .foot .folder-tag { font-size: 12px; color: var(--muted); flex: 1; }
+  .card .foot button { padding: 4px 8px; font-size: 12px; }
+  .empty { padding: 60px 0; text-align: center; color: var(--muted); }
+  .empty b { display: block; font-size: 15px; margin-bottom: 8px; color: var(--fg); }
+  .toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%);
+    background: #18191c; color: #fff; padding: 10px 18px; border-radius: 999px;
+    font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  .toast.show { opacity: .95; }
+</style>
+</head>
+<body>
+<header>
+  <h1>★ 动态收藏夹</h1>
+  <span id="stat" style="color:var(--muted);font-size:12px"></span>
+  <div class="spacer"></div>
+  <input class="search" id="search" type="search" placeholder="搜索正文 / 作者 / 备注">
+  <button id="export">导出 JSON</button>
+  <button id="import">导入 JSON</button>
+  <input type="file" id="file" accept="application/json,.json" style="display:none">
+</header>
+
+<div class="layout">
+  <aside id="folders"></aside>
+  <main>
+    <div class="grid" id="grid"></div>
+    <div class="empty" id="empty" style="display:none">
+      <b>还没有收藏</b>
+      打开 B 站动态页，点每条动态上的 ☆ 就能收藏到这里。
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="content/favstore.js"></script>
+<script src="collect.js"></script>
+</body>
+</html>

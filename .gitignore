@@ -1,0 +1,10 @@
+# 测试产物
+test/*.png
+.edge-*/
+.edge-*
+
+# 系统文件
+.DS_Store
+Thumbs.db
+*.log
+node_modules/
