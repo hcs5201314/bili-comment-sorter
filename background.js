@@ -5,6 +5,11 @@ function openCollect() {
   chrome.tabs.create({ url: chrome.runtime.getURL('collect.html') });
 }
 
+function openTimeline(mid) {
+  const q = mid ? ('?mid=' + encodeURIComponent(mid)) : '';
+  chrome.tabs.create({ url: chrome.runtime.getURL('timeline.html' + q) });
+}
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg && msg.type === 'bili-fetch' && typeof msg.url === 'string' && ALLOWED.test(msg.url)) {
     fetch(msg.url, { credentials: 'include' })
@@ -17,6 +22,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
   if (msg && msg.type === 'open-collect') {
     openCollect();
+    sendResponse({ ok: true });
+    return false;
+  }
+  if (msg && msg.type === 'open-timeline') {
+    openTimeline(msg.mid);
     sendResponse({ ok: true });
     return false;
   }

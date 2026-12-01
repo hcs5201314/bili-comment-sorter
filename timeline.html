@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>动态时间线</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f4f5f7; --card: #fff; --line: #e9eaec; --txt: #18191c;
+    --sub: #9499a0; --blue: #00aeec; --pink: #fb7299; --soft: #e6f7fd;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17181a; --card: #1f2124; --line: #2e3134; --txt: #e7e9ec;
+      --sub: #8a8f96; --soft: #1b3a45;
+    }
+    body { color-scheme: dark; }
+    .search, .btn, .card, .side-card, .feedbar { background: var(--card) !important; color: var(--txt) !important; }
+    .btn.primary { background: var(--blue) !important; color: #fff !important; }
+  }
+  body {
+    font: 13px/1.6 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    color: var(--txt); background: var(--bg); -webkit-font-smoothing: antialiased;
+  }
+  .top {
+    height: 58px; display: flex; align-items: center; gap: 12px; padding: 0 20px;
+    background: var(--card); border-bottom: 1px solid var(--line);
+    position: sticky; top: 0; z-index: 5;
+  }
+  .brand { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+  .who { display: flex; align-items: center; gap: 8px; padding-left: 10px; border-left: 1px solid var(--line); margin-left: 4px; }
+  .who img, .who .ava {
+    width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: #2b2b33;
+    display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #fff;
+  }
+  .who .nm { font-weight: 600; font-size: 13px; white-space: nowrap; }
+  .stat { color: var(--sub); font-size: 12px; white-space: nowrap; }
+  .grow { flex: 1; }
+  .search {
+    width: 220px; height: 32px; border: 1px solid var(--line); border-radius: 8px;
+    padding: 0 11px; font-size: 12.5px; color: var(--txt); background: var(--bg); outline: none;
+  }
+  .search:focus { border-color: var(--blue); }
+  .btn {
+    height: 32px; padding: 0 13px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--card); font-size: 12.5px; color: var(--txt); cursor: pointer; white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--blue); color: var(--blue); }
+  .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
+  .btn.primary:hover { color: #fff; filter: brightness(1.05); }
+
+  .main { display: flex; align-items: flex-start; gap: 18px; padding: 16px 20px 60px; max-width: 1180px; margin: 0 auto; }
+  .side { width: 168px; flex: 0 0 168px; position: sticky; top: 74px; }
+  .side-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px; }
+  .side-title { font-size: 11px; color: var(--sub); padding: 6px 8px 4px; letter-spacing: .5px; }
+  .yitem {
+    display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 8px;
+    cursor: pointer; color: var(--txt); font-size: 13px;
+  }
+  .yitem:hover { background: var(--bg); }
+  .yitem.on { background: var(--soft); color: #0086b3; font-weight: 600; }
+  .yitem .y { flex: 1; }
+  .yitem .c { font-size: 11.5px; color: var(--sub); font-weight: 400; }
+  .months { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 8px 10px; }
+  .m { font-size: 11.5px; color: var(--txt); background: var(--bg); border-radius: 6px; padding: 3px 8px; cursor: pointer; }
+  .m:hover { background: var(--soft); color: #0086b3; }
+  .m.on { background: var(--blue); color: #fff; }
+  .hint { font-size: 11px; color: var(--sub); padding: 8px; line-height: 1.7; }
+
+  .feed { flex: 1; min-width: 0; }
+  .feedbar {
+    display: flex; align-items: center; gap: 10px; background: var(--card);
+    border: 1px solid var(--line); border-radius: 12px; padding: 11px 16px; margin-bottom: 14px;
+  }
+  .feedbar .t { font-size: 13px; font-weight: 600; }
+  .feedbar .d { font-size: 12px; color: var(--sub); }
+  .pill { font-size: 11.5px; color: #0086b3; background: var(--soft); border-radius: 20px; padding: 3px 10px; }
+
+  .track { position: relative; padding-left: 26px; }
+  .track::before { content: ""; position: absolute; left: 6px; top: 8px; bottom: 8px; width: 2px; background: var(--line); }
+  .year-sep {
+    position: relative; margin: 18px 0 12px; font-size: 12px; font-weight: 700; color: var(--blue);
+    display: inline-block; padding: 2px 10px 2px 0; scroll-margin-top: 90px;
+  }
+  .year-sep::before {
+    content: ""; position: absolute; left: -26px; top: 6px; width: 12px; height: 12px; border-radius: 50%;
+    background: var(--blue); border: 3px solid var(--card); box-shadow: 0 0 0 1px #cfeef7;
+  }
+  .card {
+    position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 14px 16px; margin-bottom: 12px; scroll-margin-top: 80px;
+  }
+  .card::before {
+    content: ""; position: absolute; left: -23px; top: 20px; width: 9px; height: 9px; border-radius: 50%;
+    background: #c9cdd2; border: 2px solid var(--card);
+  }
+  .card.hide { display: none; }
+  .card .head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+  .card .date { font-size: 12px; color: var(--sub); font-variant-numeric: tabular-nums; }
+  .tag { font-size: 11px; border-radius: 4px; padding: 1px 6px; }
+  .tag.txt { background: var(--bg); color: var(--sub); }
+  .tag.vid { background: #fdecec; color: #d0302f; }
+  .tag.rep { background: #eef3fe; color: #3d6bd8; }
+  .tag.art { background: #f0edff; color: #6b4de6; }
+  .card .body { font-size: 13.5px; line-height: 1.75; color: var(--txt); word-break: break-word; white-space: pre-wrap; }
+  .card .body .at { color: #0086b3; }
+  .imgs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .imgs img { width: 108px; height: 76px; object-fit: cover; border-radius: 8px; cursor: zoom-in; background: var(--bg); }
+  .vbox { display: flex; gap: 10px; margin-top: 10px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; cursor: pointer; }
+  .vbox img { width: 148px; height: 90px; object-fit: cover; flex: 0 0 148px; background: var(--bg); }
+  .vbox .vt { padding: 8px 10px; font-size: 12.5px; line-height: 1.5; overflow: hidden; }
+  .card .foot { display: flex; align-items: center; gap: 16px; margin-top: 11px; font-size: 12px; color: var(--sub); flex-wrap: wrap; }
+  .card .foot .sp { flex: 1; }
+  .card .foot .open { color: #0086b3; cursor: pointer; text-decoration: none; }
+  .card .foot .open:hover { text-decoration: underline; }
+
+  .empty { text-align: center; padding: 80px 20px; color: var(--sub); }
+  .empty b { display: block; font-size: 15px; color: var(--txt); margin-bottom: 8px; }
+  .end { text-align: center; color: var(--sub); font-size: 12px; padding: 18px 0 6px; }
+  .more { text-align: center; padding: 14px 0; }
+  .more button { height: 34px; padding: 0 22px; border-radius: 17px; border: 1px solid var(--line); background: var(--card); color: var(--txt); cursor: pointer; }
+  .more button:hover { border-color: var(--blue); color: var(--blue); }
+  .loadmask { text-align: center; padding: 60px; color: var(--sub); }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="brand">🕐 动态时间线</div>
+  <div class="who" id="who" style="display:none">
+    <div class="ava" id="face">?</div>
+    <div class="nm" id="name">—</div>
+    <div class="stat" id="stat">—</div>
+  </div>
+  <div class="grow"></div>
+  <input class="search" id="search" placeholder="搜索这条时间线里的动态">
+  <button class="btn" id="refresh" title="回到空间动态页重新抓取">检查更新</button>
+  <button class="btn primary" id="export">导出</button>
+</div>
+
+<div class="main">
+  <div class="side" id="side" style="display:none">
+    <div class="side-card">
+      <div class="side-title">按年份</div>
+      <div id="years"></div>
+      <div class="months" id="months"></div>
+    </div>
+    <div class="hint">点年份跳到那一年最早的一条，从那里往下读。</div>
+  </div>
+
+  <div class="feed">
+    <div class="feedbar" id="feedbar" style="display:none">
+      <span class="t" id="fbTitle">按发布时间从旧到新</span>
+      <span class="d" id="fbDesc">—</span>
+      <span class="grow"></span>
+      <span class="pill" id="fbPill">已缓存</span>
+    </div>
+    <div class="track" id="track"></div>
+    <div class="more" id="moreBox" style="display:none"><button id="moreBtn">加载更多</button></div>
+    <div class="empty" id="empty" style="display:none">
+      <b>还没有抓过这个 UP 的动态</b>
+      打开 TA 的空间动态页，点右下角的 🕐 按钮开始抓取。
+    </div>
+  </div>
+</div>
+
+<script src="timeline.js"></script>
+</body>
+</html>

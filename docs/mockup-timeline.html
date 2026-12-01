@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>动态时间线 · 效果图</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font: 13px/1.6 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    color: #18191c; background: #f4f5f7;
+    -webkit-font-smoothing: antialiased;
+  }
+  .top {
+    height: 58px; display: flex; align-items: center; gap: 12px;
+    padding: 0 20px; background: #fff; border-bottom: 1px solid #e9eaec;
+    position: sticky; top: 0; z-index: 5;
+  }
+  .brand { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 7px; }
+  .brand .ico { font-size: 17px; }
+  .who { display: flex; align-items: center; gap: 8px; padding-left: 10px; border-left: 1px solid #eef0f2; margin-left: 4px; }
+  .who .ava {
+    width: 28px; height: 28px; border-radius: 50%; background: #2b2b33; color: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;
+  }
+  .who .nm { font-weight: 600; font-size: 13px; }
+  .stat { color: #9499a0; font-size: 12px; }
+  .grow { flex: 1; }
+  .search {
+    width: 220px; height: 32px; border: 1px solid #e3e5e7; border-radius: 8px;
+    padding: 0 11px; font-size: 12.5px; color: #18191c; background: #f7f8fa; outline: none;
+  }
+  .btn {
+    height: 32px; padding: 0 13px; border: 1px solid #e3e5e7; border-radius: 8px;
+    background: #fff; font-size: 12.5px; color: #18191c; cursor: pointer;
+  }
+  .btn.primary { background: #00aeec; border-color: #00aeec; color: #fff; font-weight: 600; }
+
+  .main { display: flex; align-items: flex-start; gap: 18px; padding: 16px 20px 40px; }
+
+  /* 左侧年份 */
+  .side { width: 168px; flex: 0 0 168px; position: sticky; top: 74px; }
+  .side-card { background: #fff; border: 1px solid #e9eaec; border-radius: 12px; padding: 8px; }
+  .side-title { font-size: 11px; color: #b0b4ba; padding: 6px 8px 4px; letter-spacing: .5px; }
+  .yitem {
+    display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 8px;
+    cursor: pointer; color: #41464e; font-size: 13px;
+  }
+  .yitem:hover { background: #f6f7f9; }
+  .yitem.on { background: #e6f7fd; color: #0086b3; font-weight: 600; }
+  .yitem .y { flex: 1; }
+  .yitem .c { font-size: 11.5px; color: #9499a0; font-weight: 400; }
+  .yitem.on .c { color: #0086b3; }
+  .months { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 8px 10px; }
+  .m { font-size: 11.5px; color: #61666d; background: #f6f7f9; border-radius: 6px; padding: 3px 8px; cursor: pointer; }
+  .m.on { background: #00aeec; color: #fff; }
+  .hint { font-size: 11px; color: #b0b4ba; padding: 8px; line-height: 1.7; }
+
+  /* 右侧时间线 */
+  .feed { flex: 1; min-width: 0; }
+  .feedbar {
+    display: flex; align-items: center; gap: 10px; background: #fff;
+    border: 1px solid #e9eaec; border-radius: 12px; padding: 11px 16px; margin-bottom: 14px;
+  }
+  .feedbar .t { font-size: 13px; font-weight: 600; }
+  .feedbar .d { font-size: 12px; color: #9499a0; }
+  .pill { font-size: 11.5px; color: #0086b3; background: #e6f7fd; border-radius: 20px; padding: 3px 10px; }
+
+  .track { position: relative; padding-left: 26px; }
+  .track::before {
+    content: ""; position: absolute; left: 6px; top: 8px; bottom: 8px; width: 2px; background: #e6e8eb;
+  }
+  .year-sep {
+    position: relative; margin: 18px 0 12px; font-size: 12px; font-weight: 700; color: #00aeec;
+    background: #f4f5f7; display: inline-block; padding: 2px 10px 2px 0;
+  }
+  .year-sep::before {
+    content: ""; position: absolute; left: -26px; top: 6px; width: 12px; height: 12px; border-radius: 50%;
+    background: #00aeec; border: 3px solid #fff; box-shadow: 0 0 0 1px #cfeef7;
+  }
+
+  .card {
+    position: relative; background: #fff; border: 1px solid #e9eaec; border-radius: 12px;
+    padding: 14px 16px; margin-bottom: 12px;
+  }
+  .card::before {
+    content: ""; position: absolute; left: -23px; top: 20px; width: 9px; height: 9px; border-radius: 50%;
+    background: #c9cdd2; border: 2px solid #fff;
+  }
+  .card .head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .card .date { font-size: 12px; color: #9499a0; font-variant-numeric: tabular-nums; }
+  .tag { font-size: 11px; border-radius: 4px; padding: 1px 6px; }
+  .tag.txt { background: #eef0f2; color: #61666d; }
+  .tag.vid { background: #fdecec; color: #d0302f; }
+  .tag.rep { background: #eef3fe; color: #3d6bd8; }
+  .card .body { font-size: 13.5px; line-height: 1.75; color: #18191c; word-break: break-word; }
+  .card .body .at { color: #0086b3; }
+  .imgs { display: flex; gap: 8px; margin-top: 10px; }
+  .imgs .ph {
+    width: 108px; height: 76px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    font-size: 11px; color: #fff; opacity: .92;
+  }
+  .card .foot { display: flex; align-items: center; gap: 16px; margin-top: 11px; font-size: 12px; color: #9499a0; }
+  .card .foot .sp { flex: 1; }
+  .card .foot .open { color: #0086b3; cursor: pointer; }
+  .card .foot .open:hover { text-decoration: underline; }
+
+  .end { text-align: center; color: #b0b4ba; font-size: 12px; padding: 18px 0 6px; }
+  .corner { position: fixed; right: 16px; bottom: 14px; font-size: 11px; color: #b0b4ba; }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="brand"><span class="ico">🕐</span> 动态时间线</div>
+  <div class="who">
+    <div class="ava">貘</div>
+    <div class="nm">小黑屋的貘_mo</div>
+    <div class="stat">共 1,286 条 · 2019-03-12 起</div>
+  </div>
+  <div class="grow"></div>
+  <input class="search" placeholder="搜索这条时间线里的动态">
+  <button class="btn">检查更新</button>
+  <button class="btn primary">导出</button>
+</div>
+
+<div class="main">
+  <div class="side">
+    <div class="side-card">
+      <div class="side-title">按年份</div>
+      <div class="yitem on"><span class="y">2019</span><span class="c">86</span></div>
+      <div class="months">
+        <span class="m on">3月</span><span class="m">5月</span><span class="m">7月</span>
+        <span class="m">9月</span><span class="m">11月</span><span class="m">12月</span>
+      </div>
+      <div class="yitem"><span class="y">2020</span><span class="c">174</span></div>
+      <div class="yitem"><span class="y">2021</span><span class="c">206</span></div>
+      <div class="yitem"><span class="y">2022</span><span class="c">198</span></div>
+      <div class="yitem"><span class="y">2023</span><span class="c">221</span></div>
+      <div class="yitem"><span class="y">2024</span><span class="c">187</span></div>
+      <div class="yitem"><span class="y">2025</span><span class="c">164</span></div>
+      <div class="yitem"><span class="y">2026</span><span class="c">50</span></div>
+    </div>
+    <div class="hint">点年份跳到那一年最早的一条，再从那里往下读。</div>
+  </div>
+
+  <div class="feed">
+    <div class="feedbar">
+      <span class="t">按发布时间从旧到新</span>
+      <span class="d">1,286 条已全部加载</span>
+      <span class="grow"></span>
+      <span class="pill">已缓存 · 秒开</span>
+    </div>
+
+    <div class="track">
+      <div class="year-sep">2019</div>
+
+      <div class="card">
+        <div class="head">
+          <span class="date">2019-03-12 21:04</span>
+          <span class="tag txt">图文</span>
+        </div>
+        <div class="body">第一条动态，先占个座。以后每周三 21:00 更，主要讲一些网上流传的怪谈和都市传说，有兴趣的可以蹲一下。</div>
+        <div class="foot">
+          <span>👍 12</span><span>💬 3</span><span>🔁 0</span>
+          <span class="sp"></span>
+          <span class="open">打开原动态 ↗</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="head">
+          <span class="date">2019-05-20 22:30</span>
+          <span class="tag vid">投稿视频</span>
+        </div>
+        <div class="body">CreepyPasta--我没看到发生了什么，但相信我，别看镜子</div>
+        <div class="imgs">
+          <div class="ph" style="background:#7f8ea3">封面</div>
+        </div>
+        <div class="foot">
+          <span>▶ 4.9万</span><span>💬 110</span><span>👍 2942</span>
+          <span class="sp"></span>
+          <span class="open">打开原动态 ↗</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="head">
+          <span class="date">2019-07-03 00:12</span>
+          <span class="tag rep">转发</span>
+        </div>
+        <div class="body"><span class="at">@某位朋友</span> 这条讲得比我还清楚，建议先看这个再回来看我的。</div>
+        <div class="foot">
+          <span>🔁 5</span><span>💬 1</span><span>👍 47</span>
+          <span class="sp"></span>
+          <span class="open">打开原动态 ↗</span>
+        </div>
+      </div>
+
+      <div class="year-sep">2020</div>
+
+      <div class="card">
+        <div class="head">
+          <span class="date">2020-01-01 00:00</span>
+          <span class="tag txt">图文</span>
+        </div>
+        <div class="body">新年快乐。去年一共更了 26 期，今年想试试把大家投稿的故事也读一读。</div>
+        <div class="foot">
+          <span>👍 318</span><span>💬 42</span><span>🔁 6</span>
+          <span class="sp"></span>
+          <span class="open">打开原动态 ↗</span>
+        </div>
+      </div>
+
+      <div class="end">— 已经是最新的一条 —</div>
+    </div>
+  </div>
+</div>
+
+<div class="corner">效果示意</div>
+</body>
+</html>

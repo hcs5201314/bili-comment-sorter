@@ -28,7 +28,8 @@ console.log(md5ok ? '[OK] MD5 实现与 Node crypto 一致' : '[FAIL] MD5 实现
 const files = ['background.js', 'content/md5.js', 'content/wbi.js', 'content/store.js',
   'content/api.js', 'content/ui.js', 'content/main.js',
   'content/favstore.js', 'content/dynamic.js', 'content/dyn-main.js',
-  'content/reply-main.js', 'content/reply-fav.js', 'collect.js'];
+  'content/reply-main.js', 'content/reply-fav.js', 'content/timeline.js',
+  'collect.js', 'timeline.js'];
 let syntaxOk = true;
 for (const f of files) {
   try {
@@ -53,10 +54,12 @@ try {
   for (const p of Object.values(mf.icons)) {
     if (!fs.existsSync(path.join(root, p))) missing.push(p);
   }
-  // collect.html 引用的脚本
-  const html = fs.readFileSync(path.join(root, 'collect.html'), 'utf8');
-  for (const m of html.matchAll(/<script src="([^"]+)"/g)) {
-    if (!fs.existsSync(path.join(root, m[1]))) missing.push(m[1]);
+  // html 引用的脚本
+  for (const page of ['collect.html', 'timeline.html']) {
+    const html = fs.readFileSync(path.join(root, page), 'utf8');
+    for (const m of html.matchAll(/<script src="([^"]+)"/g)) {
+      if (!fs.existsSync(path.join(root, m[1]))) missing.push(m[1]);
+    }
   }
   console.log(missing.length ? `[FAIL] manifest 引用缺失: ${missing.join(', ')}` : '[OK] manifest 引用文件齐全');
   console.log(`[OK] content_scripts 共 ${mf.content_scripts.length} 组，注入 ${allJs.length} 个脚本`);
